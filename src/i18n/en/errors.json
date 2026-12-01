@@ -213,5 +213,110 @@
     "details": [
       "Task with this ID not found"
     ]
+  },
+  "CAT-FIELD-0001": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "Category name is required and must be a string of 1 to 100 characters"
+    ]
+  },
+  "CAT-FIELD-0002": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "Category type must be income or expense"
+    ]
+  },
+  "CAT-ID": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "The category ID provided is in an invalid format. The ID must be a UUID"
+    ]
+  },
+  "CAT-0001": {
+    "error_code": 115,
+    "message": "Resource does not exist",
+    "details": [
+      "Category with this ID not found"
+    ]
+  },
+  "CAT-0002": {
+    "error_code": 108,
+    "message": "Category already exists",
+    "details": [
+      "A category with this name and type already exists"
+    ]
+  },
+  "CAT-0003": {
+    "error_code": 109,
+    "message": "Conflict",
+    "details": [
+      "Cannot delete a category that has transactions"
+    ]
+  },
+  "CAT-0004": {
+    "error_code": 109,
+    "message": "Conflict",
+    "details": [
+      "Cannot change the type of a category that has transactions"
+    ]
+  },
+  "TXN-FIELD-0001": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "categoryId is required and must be a UUID"
+    ]
+  },
+  "TXN-FIELD-0002": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "Amount must be an integer between 1 and 999999999999"
+    ]
+  },
+  "TXN-FIELD-0003": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "Note must be a string of at most 255 characters"
+    ]
+  },
+  "TXN-FIELD-0004": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "occurredAt must be a valid date in YYYY-MM-DD format"
+    ]
+  },
+  "TXN-FIELD-0005": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "Invalid date filter: month must be YYYY-MM, from/to must be valid YYYY-MM-DD with from <= to, and month cannot be combined with from/to"
+    ]
+  },
+  "TXN-FIELD-0006": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "page must be an integer >= 1 and limit must be an integer between 1 and 100"
+    ]
+  },
+  "TXN-ID": {
+    "error_code": 104,
+    "message": "Syntax error",
+    "details": [
+      "The transaction ID provided is in an invalid format. The ID must be a UUID"
+    ]
+  },
+  "TXN-0001": {
+    "error_code": 115,
+    "message": "Resource does not exist",
+    "details": [
+      "Transaction with this ID not found"
+    ]
   }
 }

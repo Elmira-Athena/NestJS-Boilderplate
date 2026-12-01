@@ -128,7 +128,7 @@
     "details": [
       "Thiếu trường Payment_method_id bắt buộc"
     ]
-  }, 
+  },
   "CUR-0001": {
     "error_code": 210,
     "message": "Không thể xác định loại tiền tệ"
@@ -212,6 +212,111 @@
     "message": "Tài nguyên không tồn tại",
     "details": [
       "Không tìm thấy công việc với ID này"
+    ]
+  },
+  "CAT-FIELD-0001": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "Tên danh mục là bắt buộc, phải là chuỗi dài 1 đến 100 ký tự"
+    ]
+  },
+  "CAT-FIELD-0002": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "Loại danh mục phải là income hoặc expense"
+    ]
+  },
+  "CAT-ID": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "ID danh mục không hợp lệ. ID phải là UUID"
+    ]
+  },
+  "CAT-0001": {
+    "error_code": 115,
+    "message": "Tài nguyên không tồn tại",
+    "details": [
+      "Không tìm thấy danh mục với ID này"
+    ]
+  },
+  "CAT-0002": {
+    "error_code": 108,
+    "message": "Danh mục đã tồn tại",
+    "details": [
+      "Đã có danh mục cùng tên và cùng loại"
+    ]
+  },
+  "CAT-0003": {
+    "error_code": 109,
+    "message": "Xung đột dữ liệu",
+    "details": [
+      "Không thể xóa danh mục đang có giao dịch"
+    ]
+  },
+  "CAT-0004": {
+    "error_code": 109,
+    "message": "Xung đột dữ liệu",
+    "details": [
+      "Không thể đổi loại của danh mục đang có giao dịch"
+    ]
+  },
+  "TXN-FIELD-0001": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "categoryId là bắt buộc và phải là UUID"
+    ]
+  },
+  "TXN-FIELD-0002": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "Số tiền phải là số nguyên từ 1 đến 999999999999"
+    ]
+  },
+  "TXN-FIELD-0003": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "Ghi chú phải là chuỗi tối đa 255 ký tự"
+    ]
+  },
+  "TXN-FIELD-0004": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "occurredAt phải là ngày hợp lệ định dạng YYYY-MM-DD"
+    ]
+  },
+  "TXN-FIELD-0005": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "Bộ lọc ngày không hợp lệ: month phải là YYYY-MM, from/to phải là YYYY-MM-DD hợp lệ với from <= to, và không dùng month cùng from/to"
+    ]
+  },
+  "TXN-FIELD-0006": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "page phải là số nguyên >= 1 và limit phải là số nguyên từ 1 đến 100"
+    ]
+  },
+  "TXN-ID": {
+    "error_code": 104,
+    "message": "Lỗi cú pháp",
+    "details": [
+      "ID giao dịch không hợp lệ. ID phải là UUID"
+    ]
+  },
+  "TXN-0001": {
+    "error_code": 115,
+    "message": "Tài nguyên không tồn tại",
+    "details": [
+      "Không tìm thấy giao dịch với ID này"
     ]
   }
 }
