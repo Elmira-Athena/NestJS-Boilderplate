@@ -1,3 +1,136 @@
+# Thiết kế REST API: Quản lý chi tiêu cá nhân (NestJS)
+
+> **Trạng thái:** Đặc tả thiết kế tối giản (Hướng 2: 2 bảng `categories` + `transactions`, tái dùng `AuthModule`, JWT `AuthGuard`, PostgreSQL/TypeORM, Swagger và i18n sẵn có trong repo); đã triển khai (entities, migration `1764556800000`, `CategoryModule`, `TransactionModule`) và có unit/HTTP test chạy không cần PostgreSQL: `npm test -- --runInBand --testPathPattern="expense-entities|modules/category|modules/transaction"`. Chưa chạy migration và API với PostgreSQL thật.
+
+## 1. Mô hình dữ liệu (ERD & Schema)
+
+```mermaid
+erDiagram
+  users ||--o{ categories : "owns"
+  users ||--o{ transactions : "owns"
+  categories ||--o{ transactions : "categorizes"
+```
+
+- **`categories`** (`src/database/typeorm/entities/category.entity.ts`):
+  - `id` (`uuid`, PK), `user_id` (`integer`, FK -> `users.id` `ON DELETE CASCADE`), `name` (`varchar(100)`, trim khoảng trắng), `type` (`'income' | 'expense'`), `created_at`, `updated_at` (`timestamptz`).
+  - `UNIQUE INDEX (user_id, LOWER(name), type)` — cho phép trùng tên ở hai loại khác nhau, cấm trùng tên (không phân biệt hoa/thường) trong cùng `(user_id, type)`.
+- **`transactions`** (`src/database/typeorm/entities/transaction.entity.ts`):
+  - `id` (`uuid`, PK), `user_id` (`integer`, FK -> `users.id` `ON DELETE CASCADE`), `category_id` (`uuid`, FK -> `categories.id` `ON DELETE RESTRICT`), `type` (`'income' | 'expense'`), `amount` (`bigint > 0`, VND, tối đa `999_999_999_999`), `note` (`varchar(255)`, nullable), `occurred_at` (`date`, `YYYY-MM-DD`, mặc định hôm nay theo UTC), `created_at`, `updated_at` (`timestamptz`).
+
+## 2. Đặc tả Endpoints
+
+Global prefix `/api` (Swagger tại `/docs`, Bearer security scheme `'token'`). Tất cả endpoint `/api/v1/*` đều yêu cầu `Authorization: Bearer <access_token>` (`401 PROF-104` nếu thiếu hoặc không hợp lệ).
+
+### Auth (Tái dùng `AuthModule` có sẵn)
+
+| Method | Path | Auth | Mô tả | Status Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Public | Đăng ký tài khoản mới | `201`, `400`, `409` |
+| `POST` | `/api/auth/login` | Public | Đăng nhập, nhận `access_token` | `200`, `400`, `401` |
+| `GET` | `/api/auth/profile` | Bearer | Xem thông tin user hiện tại | `200`, `401` |
+
+### Danh mục (`/api/v1/categories`)
+
+| Method | Path | Query / Body | Mô tả | Status Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/categories` | Body: `{ name, type }` | Tạo danh mục mới | `201`, `400`, `401`, `409` |
+| `GET` | `/api/v1/categories` | Query: `type?` | Danh sách danh mục của user (`type ASC, name ASC`) | `200`, `400`, `401` |
+| `GET` | `/api/v1/categories/:id` | Param: `id` (UUID) | Chi tiết danh mục | `200`, `400`, `401`, `404` |
+| `PATCH` | `/api/v1/categories/:id` | Param: `id`; Body: `{ name?, type? }` | Sửa tên/loại (từ chối đổi `type` nếu đã có giao dịch) | `200`, `400`, `401`, `404`, `409` |
+| `DELETE` | `/api/v1/categories/:id` | Param: `id` (UUID) | Xóa danh mục (từ chối nếu đang có giao dịch) | `204`, `400`, `401`, `404`, `409` |
+
+### Giao dịch & Thống kê (`/api/v1/transactions`)
+
+| Method | Path | Query / Body | Mô tả | Status Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/transactions` | Body: `{ categoryId, amount, note?, occurredAt? }` | Tạo giao dịch (`type` tự suy ra từ `category`) | `201`, `400`, `401`, `404` |
+| `GET` | `/api/v1/transactions` | Query: `type?, categoryId?, from?, to?, page?, limit?` | Danh sách giao dịch lọc & phân trang | `200`, `400`, `401` |
+| `GET` | `/api/v1/transactions/summary` | Query: `month?` hoặc `from?, to?` | Thống kê thu, chi, số dư và theo danh mục | `200`, `400`, `401` |
+| `GET` | `/api/v1/transactions/:id` | Param: `id` (UUID) | Chi tiết giao dịch | `200`, `400`, `401`, `404` |
+| `PATCH` | `/api/v1/transactions/:id` | Param: `id`; Body: `{ categoryId?, amount?, note?, occurredAt? }` | Sửa giao dịch (đổi `categoryId` cập nhật lại `type`) | `200`, `400`, `401`, `404` |
+| `DELETE` | `/api/v1/transactions/:id` | Param: `id` (UUID) | Xóa giao dịch | `204`, `400`, `401`, `404` |
+
+## 3. Quy tắc nghiệp vụ chính
+
+- **Cô lập sở hữu:** Mọi truy vấn lọc theo `userId` từ JWT; ID không tồn tại hoặc thuộc user khác đều trả `404` (`CAT-0001` / `TXN-0001`).
+- **Đồng bộ `type` & bảo vệ dữ liệu:** `transaction.type` luôn suy ra từ `category.type` khi tạo/đổi danh mục. Không cho đổi `category.type` (`409 CAT-0004`) hoặc xóa danh mục (`409 CAT-0003`) khi danh mục đã có giao dịch.
+- **Lọc ngày & thống kê:** `from`/`to` (`YYYY-MM-DD`) tính bao gồm cả hai đầu (`from > to` trả `400 TXN-FIELD-0005`). `summary` không cho truyền đồng thời `month` (`YYYY-MM`) và `from`/`to`; tính trực tiếp bằng SQL và trả `0` (không trả `null`) khi chưa có giao dịch. Trong `TransactionController`, `@Get('summary')` phải khai báo trước `@Get(':id')`.
+
+## 4. Ví dụ JSON Response & Mã lỗi i18n
+
+**Category:**
+
+```json
+{
+  "id": "b6d8f7e2-3c4a-4b1e-9a21-8c9d0e1f2a3b",
+  "name": "Ăn uống",
+  "type": "expense",
+  "createdAt": "2026-12-01T02:30:00.000Z",
+  "updatedAt": "2026-12-01T02:30:00.000Z"
+}
+```
+
+**Transaction & Danh sách phân trang (`GET /api/v1/transactions`):**
+
+```json
+{
+  "data": [
+    {
+      "id": "e1a2b3c4-5d6e-4f7a-8b9c-0d1e2f3a4b5c",
+      "type": "expense",
+      "amount": 55000,
+      "note": "Cơm trưa",
+      "occurredAt": "2026-12-01",
+      "categoryId": "b6d8f7e2-3c4a-4b1e-9a21-8c9d0e1f2a3b",
+      "category": { "id": "b6d8f7e2-3c4a-4b1e-9a21-8c9d0e1f2a3b", "name": "Ăn uống", "type": "expense" },
+      "createdAt": "2026-12-01T05:15:00.000Z",
+      "updatedAt": "2026-12-01T05:15:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 }
+}
+```
+
+**Summary (`GET /api/v1/transactions/summary`):**
+
+```json
+{
+  "totalIncome": 15000000,
+  "totalExpense": 3250000,
+  "balance": 11750000,
+  "byCategory": [
+    {
+      "categoryId": "b6d8f7e2-3c4a-4b1e-9a21-8c9d0e1f2a3b",
+      "categoryName": "Ăn uống",
+      "type": "expense",
+      "total": 2000000,
+      "count": 28
+    }
+  ]
+}
+```
+
+**Mã lỗi cần bổ sung ở cả `src/i18n/en/errors.json` và `src/i18n/vi/errors.json`:**
+
+| Key lỗi | HTTP | `error_code` | Ngữ cảnh |
+| :--- | :--- | :--- | :--- |
+| `CAT-FIELD-0001` / `0002` | `400` | `104` | `name` (1–100 ký tự) hoặc `type` không hợp lệ |
+| `CAT-ID` / `TXN-ID` | `400` | `104` | `id` không phải UUID hợp lệ |
+| `CAT-0001` / `TXN-0001` | `404` | `115` | Không tìm thấy tài nguyên (hoặc thuộc user khác) |
+| `CAT-0002` | `409` | `108` | Trùng tên danh mục trong cùng loại |
+| `CAT-0003` / `CAT-0004` | `409` | `109` | Danh mục đang có giao dịch, không thể xóa / đổi loại |
+| `TXN-FIELD-0001`..`0006` | `400` | `104` | Lỗi `categoryId`, `amount`, `note`, `occurredAt`, bộ lọc ngày/tháng, hoặc `page`/`limit` |
+
+## 5. Phạm vi lược bỏ & Ghi chú kỹ thuật của repo
+
+- **Lược bỏ để giữ tối giản:** Nhiều ví/tài khoản, ngân sách/hạn mức, giao dịch định kỳ, đa tiền tệ, đính kèm hóa đơn, soft-delete, auto-seed danh mục khi đăng ký.
+- **Lưu ý khi triển khai trên repo hiện tại:**
+  - Module dùng `AuthGuard` phải khai báo `JwtService` trong `providers` (giống `OrderModule`).
+  - Không dùng `PageDto` cũ (`src/core/pagination/dto/page.dto.ts`) vì constructor hiện không gán `meta`.
+  - Middleware CORS thủ công ở `src/main.ts` (dòng 42) hiện chỉ liệt kê `GET,PUT,POST,DELETE` (thiếu `PATCH`) — cần kiểm tra/bổ sung nếu gọi từ trình duyệt khác origin.
+
+---
+
 # Bài tập OOP: module gửi email với NestJS
 
 ## Chạy và thử API

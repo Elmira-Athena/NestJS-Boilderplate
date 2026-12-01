@@ -27,6 +27,8 @@ import { OrderModule } from '@modules/order/order.module';
 import { PostModule } from '@modules/post/post.module';
 import { TaskModule } from '@modules/task/task.module';
 import { MailModule } from '@modules/mail/mail.module';
+import { CategoryModule } from '@modules/category/category.module';
+import { TransactionModule } from '@modules/transaction/transaction.module';
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { MailModule } from '@modules/mail/mail.module';
     PostModule,
     TaskModule,
     MailModule,
+    CategoryModule,
+    TransactionModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
